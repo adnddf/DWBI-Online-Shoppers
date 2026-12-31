@@ -11,20 +11,54 @@ s,k,u=load()
 def fmt(x,n=2):
     return f'{x:,.{n}f}'.translate(str.maketrans('.,',',.'))
 def pct(x):return fmt(x*100)+'%'
-st.markdown("""<style>.block-container{padding-top:4rem;max-width:1470px}
-h1,h2,h3{letter-spacing:-.03em}.tile{border:1px solid #d9e2e8;border-radius:14px;padding:13px;min-height:155px;background:white;color:#15334d}
-.tile b{font-size:27px;display:block;margin:5px 0}.tag{font-size:13px;font-weight:650}
-.tile small{color:#48627b}</style>""",unsafe_allow_html=True)
-st.caption("ONLINE SHOPPERS   /   PERSPEKTIF PELANGGAN")
-st.title("Konversi dan perilaku pengunjung")
-st.write(f"**{fmt(s.revenue_flag.sum(),0)} sesi pembelian dari {fmt(len(s),0)} sesi**  ·  {k.met.sum()} dari 5 target simulasi tercapai")
-names=['Konversi pembelian','Halaman produk / sesi','Kunjungan info','Bounce rate','Exit rate']
-for col,(_,r),name in zip(st.columns(5),k.iterrows(),names):
+from html import escape
+
+st.markdown("""<style>
+.block-container{padding-top:4rem;max-width:1470px}
+.hero{background:linear-gradient(110deg,#102a43 35%,#10576a);padding:22px 26px;border-radius:16px;color:white}
+.hero .eyebrow{letter-spacing:.13em;font-size:12px;color:#99f6e4;font-weight:700}
+.hero h1{color:white;font-size:clamp(24px,3vw,36px);padding:8px 0;letter-spacing:-.03em}
+.hero .summary{color:#e0f2fe;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.tile{display:grid;grid-row:span 6;grid-template-rows:subgrid;background:var(--tint);border-top:4px solid var(--ink);padding:15px;border-radius:14px;color:#102a43;row-gap:6px;box-shadow:0 3px 9px #102a430c}
+.tile strong{line-height:1.3;font-size:16px}
+.tile em,.tile small{font-size:13px;color:#42556c;line-height:1.35}
+.tile b{font-size:29px;letter-spacing:-.03em}
+.tile .code{color:var(--ink);font-size:12px;font-weight:750;letter-spacing:.08em}
+.tile .tag{justify-self:start;font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px}
+.tile .yes{color:#065f46;background:#bef3db}
+.tile .no{color:#991b1b;background:#ffe0df}
+[data-testid="stMetric"]{background:#e6f3ff;color:#103b61;padding:14px 18px;border-radius:14px;border-left:4px solid #2563eb}
+[data-testid="stMetric"] *{color:#103b61}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:440px){.kpis{grid-template-columns:1fr}}
+</style>""",unsafe_allow_html=True)
+st.markdown(f"""<div class="hero"><div class="eyebrow">ONLINE SHOPPERS &nbsp; / &nbsp; PERSPEKTIF PELANGGAN</div>
+<h1>Konversi dan perilaku pengunjung</h1>
+<div class="summary"><strong>{fmt(s.revenue_flag.sum(),0)} sesi pembelian dari {fmt(len(s),0)} sesi</strong> · {k.met.sum()} dari {len(k)} target simulasi tercapai</div></div>""",unsafe_allow_html=True)
+
+styles={
+    'KPI-01':('Tingkat Konversi Pembelian','#e5efff','#1d4ed8'),
+    'KPI-02':('Rata-rata Halaman Produk per Sesi','#e1f8ef','#047857'),
+    'KPI-03':('Tingkat Kunjungan Halaman Informasi','#f0eaff','#6d28d9'),
+    'KPI-04':('Rata-rata Tingkat Pentalan','#fff0df','#a44308'),
+    'KPI-05':('Rata-rata Tingkat Keluar','#ddf7fb','#0e657c'),
+}
+names=[v[0] for v in styles.values()]
+cards=[]
+for r in k.sort_values('KPI_ID').itertuples():
+    name,tint,ink=styles[r.KPI_ID]
     unit='%' if r.Unit=='Percent' else ''
-    color,label=('#087462','Tercapai') if r.met else ('#ad4022','Belum tercapai')
+    status,label=('yes','Tercapai') if r.met else ('no','Belum tercapai')
     op='≥' if r.Operator=='>=' else '≤'
-    col.markdown(f'<div class="tile">{name}<b>{fmt(r.actual)}{unit}</b><small>Target {op} {fmt(r.Target_Value)}{unit}</small><br><span class="tag" style="color:{color}">{r.KPI_ID} · {label}</span></div>',unsafe_allow_html=True)
-st.caption('Seluruh sesi hasil ETL  ·  Kunjungan info dihitung dari sesi yang membuka sedikitnya satu halaman informasi.')
+    cards.append(f'<div class="tile" style="--tint:{tint};--ink:{ink}">'
+                 f'<span class="code">{r.KPI_ID}</span><strong>{name}</strong>'
+                 f'<em lang="en">{escape(r.KPI_Name)}</em><b>{fmt(r.actual)}{unit}</b>'
+                 f'<small>Target {op} {fmt(r.Target_Value)}{unit}</small>'
+                 f'<span class="tag {status}">{label}</span></div>')
+st.markdown('<div class="kpis">'+''.join(cards)+'</div>',unsafe_allow_html=True)
+st.caption('Seluruh sesi hasil ETL  ·  KPI-03 mengukur persentase sesi yang membuka setidaknya satu halaman informasi.')
 left,right=st.columns([1.2,1],gap='large')
 with left:
     st.subheader('Bandingkan per segmen')
@@ -39,7 +73,7 @@ with left:
     g['Hasil']=g.Nilai.map(lambda x:fmt(x)+('%' if idx!=1 else ''))
     g['Jumlah sesi']=g.Sesi.map(lambda x:fmt(x,0))
     chart=alt.Chart(g).encode(y=alt.Y('Segmen:N',sort=g.Segmen.tolist(),title=None),x=alt.X('Nilai:Q',axis=None,scale=alt.Scale(domain=[0,g.Nilai.max()*1.3])),tooltip=['Segmen','Jumlah sesi','Hasil'])
-    st.altair_chart((chart.mark_bar(color='#167786',size=16,cornerRadiusEnd=4)+chart.mark_text(align='left',dx=6).encode(text='Hasil:N')).properties(height=240 if mode=='Bulan' else 120).configure_view(stroke=None),use_container_width=True)
+    st.altair_chart((chart.mark_bar(color='#147c83' if idx else '#2563eb',size=16,cornerRadiusEnd=4)+chart.mark_text(align='left',dx=6).encode(text='Hasil:N')).properties(height=240 if mode=='Bulan' else 120).configure_view(stroke=None),use_container_width=True)
     best=g.loc[g.Nilai.idxmax() if idx<3 else g.Nilai.idxmin()]
     st.caption(f"Nilai {'tertinggi' if idx<3 else 'terendah'} pada kelompok {best.Segmen} ({best['Jumlah sesi']} sesi). "+{'Pengunjung':'Kelompok Lainnya hanya mencakup 85 sesi.','Bulan':'Januari dan April tidak tersedia.','Jenis hari':'Perbedaan ini belum membuktikan pengaruh hari kunjungan.'}[mode])
     with st.expander('Rincian segmen dan usulan tindakan'):
