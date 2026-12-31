@@ -1,0 +1,6 @@
+KPI_ID,KPI_Name,BSC_Perspective,Baseline_Value,Target_Value,Direction,Operator,Unit,Improvement_Percentage,Target_Basis,actual,met
+KPI-01,Overall Conversion Rate,Customer Perspective,15.47,17.02,Higher is Better,>=,Percent,10,Improvement Target - Increase 10% from EDA Baseline,15.474452554744525,False
+KPI-02,Average Product-Related Pages,Customer Perspective,31.73,30.0,Higher is Better,>=,Pages/Session,0,Maintenance Target - Minimum 30 Pages per Session,31.731467964314678,True
+KPI-03,Informational Page Visit Rate,Customer Perspective,21.34,23.47,Higher is Better,>=,Percent,10,Improvement Target - Increase 10% from EDA Baseline,21.338199513381994,False
+KPI-04,Average Bounce Rate,Customer Perspective,2.22,2.5,Lower is Better,<=,Percent,0,Maintenance Target - Maximum Bounce Rate 2.50%,2.2191380470721818,True
+KPI-05,Average Exit Rate,Customer Perspective,4.31,3.88,Lower is Better,<=,Percent,10,Improvement Target - Decrease 10% from EDA Baseline,4.307279776650446,False
